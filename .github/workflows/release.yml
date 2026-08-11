@@ -34,9 +34,10 @@ jobs:
           $root = "src-tauri/target/x86_64-pc-windows-msvc/release"
           $release = "release-artifacts"
           New-Item -ItemType Directory -Path $release | Out-Null
-          Copy-Item "$root/md-editor.exe" "$release/MD-Editor.exe"
-          Compress-Archive -Path "$release/MD-Editor.exe" -DestinationPath "$release/MD-Editor_${version}_windows_x64_portable.zip"
-          Copy-Item "$root/bundle/nsis/*.exe" $release
+          Copy-Item "$root/md-editor.exe" "$release/MD_Editor.exe"
+          Compress-Archive -Path "$release/MD_Editor.exe" -DestinationPath "$release/MD_Editor_${version}_windows_x64_portable.zip"
+          $installer = Get-ChildItem "$root/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          Copy-Item $installer.FullName "$release/MD_Editor_${version}_windows_x64-setup.exe"
           Get-ChildItem $release -File | Where-Object Name -ne "SHA256SUMS.txt" | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"

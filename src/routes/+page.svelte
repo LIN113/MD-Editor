@@ -267,7 +267,10 @@
     target.setPointerCapture(event.pointerId);
     const move = (moveEvent: PointerEvent) => {
       const rect = workspace.getBoundingClientRect();
-      settings.splitRatio = Math.min(0.75, Math.max(0.25, (moveEvent.clientX - rect.left) / rect.width));
+      settings.splitRatio = Math.min(
+        0.75,
+        Math.max(0.25, (moveEvent.clientX - rect.left) / rect.width),
+      );
     };
     const end = () => {
       target.removeEventListener("pointermove", move);
@@ -286,7 +289,12 @@
     const length = Math.max(local.length, external.length);
     for (let index = 0; index < length && rows.length < 160; index += 1) {
       if (local[index] !== external[index] || rows.length) {
-        rows.push({ number: index + 1, local: local[index] ?? "", external: external[index] ?? "", changed: local[index] !== external[index] });
+        rows.push({
+          number: index + 1,
+          local: local[index] ?? "",
+          external: external[index] ?? "",
+          changed: local[index] !== external[index],
+        });
       }
     }
     return rows;
@@ -301,14 +309,29 @@
             { id: "new", text: "新建", accelerator: "Ctrl+N", action: () => void newDocument() },
             { id: "open", text: "打开…", accelerator: "Ctrl+O", action: () => void openDocument() },
             { id: "save", text: "保存", accelerator: "Ctrl+S", action: () => void saveCurrent() },
-            { id: "save-as", text: "另存为…", accelerator: "Ctrl+Shift+S", action: () => void saveCurrent(false, true) },
+            {
+              id: "save-as",
+              text: "另存为…",
+              accelerator: "Ctrl+Shift+S",
+              action: () => void saveCurrent(false, true),
+            },
           ],
         },
         {
           text: "编辑",
           items: [
-            { id: "find", text: "查找", accelerator: "Ctrl+F", action: () => editor?.showSearch(false) },
-            { id: "replace", text: "替换", accelerator: "Ctrl+H", action: () => editor?.showSearch(true) },
+            {
+              id: "find",
+              text: "查找",
+              accelerator: "Ctrl+F",
+              action: () => editor?.showSearch(false),
+            },
+            {
+              id: "replace",
+              text: "替换",
+              accelerator: "Ctrl+H",
+              action: () => editor?.showSearch(true),
+            },
           ],
         },
         {
@@ -316,9 +339,24 @@
           items: [
             { id: "edit", text: "编辑", accelerator: "Ctrl+1", action: () => (mode = "edit") },
             { id: "split", text: "分栏", accelerator: "Ctrl+2", action: () => (mode = "split") },
-            { id: "preview", text: "预览", accelerator: "Ctrl+3", action: () => (mode = "preview") },
-            { id: "refresh", text: "刷新预览", accelerator: "Ctrl+Shift+P", action: () => (refreshToken += 1) },
-            { id: "settings", text: "设置", accelerator: "Ctrl+,", action: () => (settingsOpen = !settingsOpen) },
+            {
+              id: "preview",
+              text: "预览",
+              accelerator: "Ctrl+3",
+              action: () => (mode = "preview"),
+            },
+            {
+              id: "refresh",
+              text: "刷新预览",
+              accelerator: "Ctrl+Shift+P",
+              action: () => (refreshToken += 1),
+            },
+            {
+              id: "settings",
+              text: "设置",
+              accelerator: "Ctrl+,",
+              action: () => (settingsOpen = !settingsOpen),
+            },
           ],
         },
       ],
@@ -349,7 +387,13 @@
   }
 
   async function pollExternalChanges() {
-    if (!hasDocument || !currentDocument.path || currentDocument.savedModifiedMs === null || modal !== "none") return;
+    if (
+      !hasDocument ||
+      !currentDocument.path ||
+      currentDocument.savedModifiedMs === null ||
+      modal !== "none"
+    )
+      return;
     try {
       const metadata = await getFileMetadata(currentDocument.path);
       if (!metadata.exists) {
@@ -393,7 +437,7 @@
         if (recovery) modal = "recovery";
         const startup = await getStartupFile();
         if (startup && !recovery) await doOpen(startup);
-        await setupMenu();
+        if (/Macintosh|Mac OS X/i.test(navigator.userAgent)) await setupMenu();
 
         const appWindow = getCurrentWindow();
         cleanups.push(
@@ -410,7 +454,8 @@
         );
         cleanups.push(
           await appWindow.onDragDropEvent((event) => {
-            if (event.payload.type === "enter" || event.payload.type === "over") draggingFile = true;
+            if (event.payload.type === "enter" || event.payload.type === "over")
+              draggingFile = true;
             else if (event.payload.type === "leave") draggingFile = false;
             else if (event.payload.type === "drop") {
               draggingFile = false;
@@ -476,7 +521,13 @@
 
 <div class="app-shell" class:dragging={draggingFile}>
   {#if !hasDocument}
-    <Welcome recentFiles={settings.recentFiles} onNew={newDocument} onOpen={() => openDocument()} onRecent={openDocument} />
+    <Welcome
+      recentFiles={settings.recentFiles}
+      onNew={newDocument}
+      onOpen={() => openDocument()}
+      onRecent={openDocument}
+      onSettings={() => (settingsOpen = !settingsOpen)}
+    />
   {:else}
     <Toolbar
       title={currentDocument.title}
@@ -489,9 +540,16 @@
       onSettings={() => (settingsOpen = !settingsOpen)}
     />
 
-    <main class="workspace" class:edit-only={mode === "edit"} class:preview-only={mode === "preview"}>
+    <main
+      class="workspace"
+      class:edit-only={mode === "edit"}
+      class:preview-only={mode === "preview"}
+    >
       {#if mode !== "preview"}
-        <section class="editor-pane" style:width={mode === "split" ? `${settings.splitRatio * 100}%` : "100%"}>
+        <section
+          class="editor-pane"
+          style:width={mode === "split" ? `${settings.splitRatio * 100}%` : "100%"}
+        >
           <MarkdownEditor
             bind:this={editor}
             value={currentDocument.content}
@@ -506,7 +564,12 @@
       {/if}
 
       {#if mode === "split"}
-        <button class="splitter" aria-label="调整编辑和预览宽度" title="拖动调整分栏宽度" onpointerdown={beginSplitDrag}></button>
+        <button
+          class="splitter"
+          aria-label="调整编辑和预览宽度"
+          title="拖动调整分栏宽度"
+          onpointerdown={beginSplitDrag}
+        ></button>
       {/if}
 
       {#if mode !== "edit"}
@@ -542,44 +605,85 @@
 
   {#if settingsOpen}
     <div class="popover settings-popover">
-      <div class="popover-heading"><strong>显示设置</strong><button aria-label="关闭" onclick={() => (settingsOpen = false)}><Icon name="close" size={16} /></button></div>
+      <div class="popover-heading">
+        <strong>显示设置</strong><button aria-label="关闭" onclick={() => (settingsOpen = false)}
+          ><Icon name="close" size={16} /></button
+        >
+      </div>
       <span class="field-label">外观</span>
       <div class="theme-options">
-        <button class:active={settings.theme === "system"} onclick={() => setTheme("system")}>跟随系统</button>
-        <button class:active={settings.theme === "light"} onclick={() => setTheme("light")}>浅色</button>
-        <button class:active={settings.theme === "dark"} onclick={() => setTheme("dark")}>深色</button>
+        <button class:active={settings.theme === "system"} onclick={() => setTheme("system")}
+          >跟随系统</button
+        >
+        <button class:active={settings.theme === "light"} onclick={() => setTheme("light")}
+          >浅色</button
+        >
+        <button class:active={settings.theme === "dark"} onclick={() => setTheme("dark")}
+          >深色</button
+        >
       </div>
-      <label class="toggle-row"><span><strong>同步滚动</strong><small>在编辑器与预览之间按内容块定位</small></span><input type="checkbox" bind:checked={settings.syncScroll} /></label>
+      <label class="toggle-row"
+        ><span><strong>同步滚动</strong><small>在编辑器与预览之间按内容块定位</small></span><input
+          type="checkbox"
+          bind:checked={settings.syncScroll}
+        /></label
+      >
     </div>
   {/if}
 
   {#if modal !== "none"}
     <div class="modal-backdrop" role="presentation">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        tabindex="-1"
+      >
         {#if modal === "unsaved"}
           <div class="modal-icon warning"><Icon name="warning" size={22} /></div>
           <h2 id="modal-title">保存对“{currentDocument.title}”的更改？</h2>
           <p>如果不保存，最近的更改将会丢失。</p>
-          <div class="modal-actions"><button onclick={() => finishUnsaved("cancel")}>取消</button><button class="danger-quiet" onclick={() => finishUnsaved("discard")}>不保存</button><button class="primary" onclick={() => finishUnsaved("save")}>保存</button></div>
+          <div class="modal-actions">
+            <button onclick={() => finishUnsaved("cancel")}>取消</button><button
+              class="danger-quiet"
+              onclick={() => finishUnsaved("discard")}>不保存</button
+            ><button class="primary" onclick={() => finishUnsaved("save")}>保存</button>
+          </div>
         {:else if modal === "recovery"}
           <div class="modal-icon"><Icon name="spark" size={23} /></div>
           <h2 id="modal-title">发现未保存的内容</h2>
           <p>MD Editor 上次可能没有正常关闭。恢复副本不会自动覆盖原文件。</p>
-          <div class="modal-actions"><button onclick={discardDraft}>丢弃</button><button class="primary" onclick={restoreDraft}>恢复内容</button></div>
+          <div class="modal-actions">
+            <button onclick={discardDraft}>丢弃</button><button
+              class="primary"
+              onclick={restoreDraft}>恢复内容</button
+            >
+          </div>
         {:else if modal === "conflict"}
           <div class="modal-icon warning"><Icon name="warning" size={22} /></div>
           <h2 id="modal-title">文件已在其他位置被修改</h2>
           <p>磁盘版本与当前编辑内容不同。请选择要保留的版本。</p>
-          <button class="diff-toggle" onclick={() => (showDiff = !showDiff)}>{showDiff ? "收起差异" : "查看差异"}</button>
+          <button class="diff-toggle" onclick={() => (showDiff = !showDiff)}
+            >{showDiff ? "收起差异" : "查看差异"}</button
+          >
           {#if showDiff}
             <div class="diff-view">
               <div class="diff-head"><span>当前编辑</span><span>磁盘版本</span></div>
               {#each buildDiffRows() as row (row.number)}
-                <div class:changed={row.changed} class="diff-row"><code>{row.number} | {row.local || " "}</code><code>{row.number} | {row.external || " "}</code></div>
+                <div class:changed={row.changed} class="diff-row">
+                  <code>{row.number} | {row.local || " "}</code><code
+                    >{row.number} | {row.external || " "}</code
+                  >
+                </div>
               {/each}
             </div>
           {/if}
-          <div class="modal-actions"><button onclick={() => resolveConflict("keep")}>保留当前</button><button onclick={() => resolveConflict("reload")}>重新载入</button><button class="primary" onclick={() => resolveConflict("overwrite")}>覆盖保存</button></div>
+          <div class="modal-actions">
+            <button onclick={() => resolveConflict("keep")}>保留当前</button><button
+              onclick={() => resolveConflict("reload")}>重新载入</button
+            ><button class="primary" onclick={() => resolveConflict("overwrite")}>覆盖保存</button>
+          </div>
         {/if}
       </div>
     </div>
@@ -589,5 +693,7 @@
     <div class:error={toast.tone === "error"} class="toast" role="status">{toast.message}</div>
   {/if}
 
-  {#if draggingFile}<div class="drop-overlay"><Icon name="folder" size={28} /><strong>松开以打开 Markdown 文档</strong></div>{/if}
+  {#if draggingFile}<div class="drop-overlay">
+      <Icon name="folder" size={28} /><strong>松开以打开 Markdown 文档</strong>
+    </div>{/if}
 </div>

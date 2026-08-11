@@ -24,12 +24,38 @@
 - unified / remark / rehype：Markdown 管线
 - KaTeX、Mermaid、Shiki：数学公式、图表和代码高亮
 
-## 本地开发
+## 版本依赖
 
-需要 Node.js 20+、pnpm 11、Rust stable，以及 Windows 上的 Visual Studio C++ Build Tools 与 WebView2。
+| 依赖                            | 项目要求                                      | 当前锁定或验证版本                 |
+| ------------------------------- | --------------------------------------------- | ---------------------------------- |
+| 操作系统                        | Windows 10/11 x64                             | Windows 11                         |
+| Node.js                         | `>= 22.13.0`                                  | 本地验证 `24.12.0`，CI 使用 `22.x` |
+| pnpm                            | `11.x`                                        | `11.16.0`                          |
+| Rust                            | stable，且支持 Rust 2024 Edition（`>= 1.85`） | 本地验证 `1.97.1`                  |
+| Tauri CLI                       | `2.x`                                         | 锁定 `2.11.4`                      |
+| Tauri Runtime                   | `2.x`                                         | 锁定 `2.11.5`                      |
+| Visual Studio Build Tools       | 2022，安装“使用 C++ 的桌面开发”工作负载       | CI 使用 `windows-2022`             |
+| Microsoft Edge WebView2 Runtime | Windows 10/11 最新稳定版                      | Windows 11 通常已预装              |
+
+依赖的精确 JavaScript 与 Rust 包版本分别记录在 `pnpm-lock.yaml` 和
+`src-tauri/Cargo.lock` 中。建议使用 Corepack 启用项目声明的 pnpm 版本：
 
 ```powershell
-pnpm install
+corepack enable
+corepack prepare pnpm@11.16.0 --activate
+rustup toolchain install stable
+rustup target add x86_64-pc-windows-msvc
+```
+
+Windows 构建还需要 Visual Studio 2022 Build Tools。安装时勾选“使用 C++ 的桌面开发”，
+并确保包含 MSVC v143 与 Windows 10/11 SDK。
+
+## 本地开发
+
+安装锁定依赖并启动 Tauri 开发窗口：
+
+```powershell
+pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
@@ -43,21 +69,55 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-构建 Windows 安装包：
+## 打包构建
+
+项目当前正式构建目标为 Windows x86_64。首次构建前先安装依赖：
+
+```powershell
+pnpm install --frozen-lockfile
+```
+
+生成 release 可执行文件和 NSIS 安装包：
 
 ```powershell
 pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis
 ```
 
-## 发布
+构建完成后，主要产物位于：
 
-推送 `v*` 标签会触发 GitHub Actions，生成：
+- `src-tauri/target/x86_64-pc-windows-msvc/release/md-editor.exe`：可直接运行的程序
+- `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`：NSIS 安装包
+
+安装包采用当前用户安装模式，默认安装到 `MD_Editor` 目录，并为 `.md` 和
+`.markdown` 文件注册“使用 MD-Editor 打开”右键菜单。便携版只是 release
+可执行文件的 ZIP 包，不修改文件关联或系统右键菜单。
+
+如果只需验证前端静态产物，可执行：
+
+```powershell
+pnpm build
+pnpm preview
+```
+
+前端静态构建不能替代 Tauri 打包；正式安装包必须使用 `pnpm tauri build` 生成。
+
+## 自动发布
+
+推送 `v*` 标签会触发 GitHub Actions。发布前需同步修改 `package.json`、
+`src-tauri/Cargo.toml` 与 `src-tauri/tauri.conf.json` 中的版本号，然后创建并推送标签：
+
+```powershell
+git tag v0.1.3
+git push origin v0.1.3
+```
+
+工作流会在 Windows Server 2022 上安装锁定依赖、运行 Tauri release 构建，并生成：
 
 - NSIS 普通安装包
 - 便携 ZIP（解压即用）
 - `SHA256SUMS.txt`
 
-NSIS 安装包默认安装到 `MD_Editor` 目录，并会为 `.md` 和 `.markdown` 文档添加“使用 MD-Editor 打开”右键菜单项，卸载时自动移除；便携版不会修改系统右键菜单。
+以上文件会自动上传到对应标签的 GitHub Release。右键菜单会在卸载时自动移除。
 
 ## 许可证
 

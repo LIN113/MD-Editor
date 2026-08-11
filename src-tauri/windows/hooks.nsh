@@ -1,7 +1,7 @@
 ; Add an explicit Explorer context-menu verb without changing the user's
 ; default Markdown application. SHCTX follows the NSIS installation scope.
 !macro REGISTER_MARKDOWN_CONTEXT_MENU EXTENSION
-  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\${EXTENSION}\shell\MDEditor.Open" "MUIVerb" "使用 MD-Editor 打开"
+  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\${EXTENSION}\shell\MDEditor.Open" "MUIVerb" "使用MD-Editor打开"
   WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\${EXTENSION}\shell\MDEditor.Open" "Icon" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0"
   WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\${EXTENSION}\shell\MDEditor.Open\command" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
 !macroend

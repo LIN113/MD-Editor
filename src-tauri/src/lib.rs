@@ -7,6 +7,15 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Manager};
+use tauri_plugin_window_state::StateFlags;
+
+#[cfg(target_os = "windows")]
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SetMenu, SetWindowLongPtrW, SetWindowPos, WS_CAPTION,
+    WS_EX_CLIENTEDGE, WS_EX_DLGMODALFRAME, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+    WS_SYSMENU,
+};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -341,12 +350,73 @@ fn exit_application(app: AppHandle) {
     app.exit(0);
 }
 
+#[cfg(target_os = "windows")]
+fn remove_native_window_chrome(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    let hwnd = window.hwnd()?.0;
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        let chrome = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style & !(chrome as isize));
+
+        let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let edge = WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME;
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style & !(edge as isize));
+
+        SetMenu(hwnd, std::ptr::null_mut());
+        SetWindowPos(
+            hwnd,
+            std::ptr::null_mut(),
+            0,
+            0,
+            0,
+            0,
+            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let window_state_flags =
+        StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED | StateFlags::FULLSCREEN;
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(window_state_flags)
+                .build(),
+        )
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                #[cfg(target_os = "windows")]
+                remove_native_window_chrome(&window)?;
+
+                #[cfg(not(target_os = "windows"))]
+                window.set_decorations(false)?;
+            }
+            Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                && let Some(window) = webview.app_handle().get_webview_window(webview.label())
+            {
+                #[cfg(target_os = "windows")]
+                {
+                    let _ = remove_native_window_chrome(&window);
+                    let _ = window.show();
+                    let _ = remove_native_window_chrome(&window);
+                }
+
+                #[cfg(not(target_os = "windows"))]
+                {
+                    let _ = window.set_decorations(false);
+                    let _ = window.show();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             read_document,
             save_document,

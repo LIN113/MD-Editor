@@ -6,9 +6,11 @@
     drawSelection,
     dropCursor,
     EditorView,
+    highlightActiveLineGutter,
     highlightActiveLine,
     highlightSpecialChars,
     keymap,
+    lineNumbers,
     rectangularSelection,
   } from "@codemirror/view";
   import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -33,18 +35,28 @@
       height: "100%",
       color: "var(--text-primary)",
       backgroundColor: "var(--surface-editor)",
-      fontSize: "15px",
+      fontSize: "14.5px",
     },
     ".cm-content": {
-      padding: "28px clamp(24px, 4vw, 64px) 120px",
+      padding: "30px clamp(26px, 4vw, 58px) 120px",
       caretColor: "var(--accent)",
       fontFamily: '"Cascadia Code", "SFMono-Regular", Consolas, monospace',
-      lineHeight: "1.72",
-      maxWidth: "920px",
-      margin: "0 auto",
+      lineHeight: "1.68",
       width: "100%",
     },
-    ".cm-scroller": { overflow: "auto" },
+    ".cm-scroller": {
+      overflow: "auto",
+      fontFamily: '"Cascadia Code", "SFMono-Regular", Consolas, monospace',
+    },
+    ".cm-gutters": {
+      paddingTop: "30px",
+      borderRight: "0",
+      backgroundColor: "var(--surface-editor)",
+      color: "var(--text-tertiary)",
+      fontSize: "12px",
+    },
+    ".cm-gutterElement": { minWidth: "44px", padding: "0 12px 0 8px" },
+    ".cm-activeLineGutter": { color: "var(--accent)", backgroundColor: "transparent" },
     ".cm-line": { padding: "0 2px" },
     ".cm-activeLine": { backgroundColor: "var(--active-line)" },
     ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": {
@@ -94,12 +106,14 @@
         doc: value,
         extensions: [
           highlightSpecialChars(),
+          lineNumbers(),
           history(),
           drawSelection(),
           dropCursor(),
           rectangularSelection(),
           crosshairCursor(),
           highlightActiveLine(),
+          highlightActiveLineGutter(),
           bracketMatching(),
           markdown({ base: markdownLanguage, codeLanguages: languages }),
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
@@ -143,17 +157,26 @@
   export function showSearch(replace = false) {
     if (!view) return;
     openSearchPanel(view);
-    if (replace) requestAnimationFrame(() => host.querySelector<HTMLInputElement>('[name="replace"]')?.focus());
+    if (replace)
+      requestAnimationFrame(() =>
+        host.querySelector<HTMLInputElement>('[name="replace"]')?.focus(),
+      );
   }
 
   export function scrollToLine(lineNumber: number) {
     if (!view || lineNumber < 1 || lineNumber > view.state.doc.lines) return;
-    view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(lineNumber).from, { y: "start" }) });
+    view.dispatch({
+      effects: EditorView.scrollIntoView(view.state.doc.line(lineNumber).from, { y: "start" }),
+    });
   }
 </script>
 
 <div class="editor-host" bind:this={host}></div>
 
 <style>
-  .editor-host { height: 100%; min-width: 0; overflow: hidden; }
+  .editor-host {
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
 </style>

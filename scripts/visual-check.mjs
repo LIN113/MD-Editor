@@ -6,11 +6,15 @@ const output = process.env.MD_EDITOR_SCREENSHOTS ?? process.cwd();
 const executablePath =
   process.env.MD_EDITOR_BROWSER ??
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const viewport = {
+  width: Number(process.env.MD_EDITOR_VIEWPORT_WIDTH ?? 1365),
+  height: Number(process.env.MD_EDITOR_VIEWPORT_HEIGHT ?? 768),
+};
 
 const errors = [];
 const browser = await chromium.launch({ executablePath, headless: true });
 const page = await browser.newPage({
-  viewport: { width: 1365, height: 768 },
+  viewport,
   deviceScaleFactor: 1,
 });
 
@@ -22,6 +26,13 @@ page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
 await page.goto(url, { waitUntil: "networkidle" });
 await page.screenshot({ path: join(output, "md-editor-welcome.png"), fullPage: true });
 const welcome = await page.getByText("从一句话开始。").isVisible();
+await page.getByRole("button", { name: "显示设置" }).click();
+const settingsVisible = await page.getByText("显示设置").last().isVisible();
+await page.screenshot({ path: join(output, "md-editor-settings.png"), fullPage: true });
+await page.getByRole("button", { name: "深色" }).click();
+await page.screenshot({ path: join(output, "md-editor-welcome-dark.png"), fullPage: true });
+await page.getByRole("button", { name: "浅色" }).click();
+await page.getByRole("button", { name: "关闭", exact: true }).click();
 
 await page.getByRole("button", { name: /新建文档/ }).click();
 await page.waitForTimeout(1800);
@@ -59,7 +70,7 @@ const runtime = await page.evaluate(() => ({
 await browser.close();
 console.log(
   JSON.stringify(
-    { welcome, modes, previewHeading, mathCount, previewStatus, dimensions, runtime, errors },
+    { welcome, settingsVisible, modes, previewHeading, mathCount, previewStatus, dimensions, runtime, errors },
     null,
     2,
   ),
@@ -67,6 +78,7 @@ console.log(
 
 if (
   !welcome ||
+  !settingsVisible ||
   modes.length !== 3 ||
   previewHeading !== "Preview check" ||
   mathCount < 2 ||
