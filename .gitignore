@@ -53,6 +53,10 @@ ehthumbs.db
 
 # Editor files
 .idea/
+.vscode/
 *.swp
 *.swo
 *~
+
+# Local tooling
+.claude/
