@@ -1,0 +1,58 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.*
+
+# Build output
+/build
+/dist
+/.svelte-kit
+/package
+/output
+*.tsbuildinfo
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+*.local
+
+# Tauri / Rust
+/src-tauri/target
+/src-tauri/gen/schemas
+/release-artifacts
+**/*.rs.bk
+
+# Testing
+coverage
+.nyc_output
+/test-results
+/.playwright
+/playwright-report
+/blob-report
+/playwright/.cache
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+ehthumbs.db
+
+# Editor files
+.idea/
+*.swp
+*.swo
+*~
